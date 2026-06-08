@@ -12,6 +12,7 @@ import type { Currency } from '../wallet/WalletManager';
 import type WalletManager from '../wallet/WalletManager';
 import { networks } from '../wallet/ethereum/EvmNetworks';
 import ChainSwap from './models/ChainSwap';
+import ChainSwapData from './models/ChainSwapData';
 import Commitment from './models/Commitment';
 import DatabaseVersion from './models/DatabaseVersion';
 import LightningPayment from './models/LightningPayment';
@@ -63,7 +64,7 @@ export const decodeBip21 = (
 
 // TODO: integration tests for actual migrations
 class Migration {
-  private static latestSchemaVersion = 26;
+  private static latestSchemaVersion = 27;
   private static latestDeprecatedSchemaVersion = 11;
 
   private toBackFill: number[] = [];
@@ -771,6 +772,50 @@ class Migration {
               allowNull: true,
             },
             { transaction },
+          );
+        });
+
+        await this.finishMigration(versionRow.version, currencies);
+        break;
+      }
+
+      // Schema version 27 stores Ark vHTLC ids so swaps do not depend on a
+      // node-level Ark public key from Fulmine GetInfo.
+      case 26: {
+        const queryInterface = this.sequelize.getQueryInterface();
+        const vhtlcIdCol = {
+          type: new DataTypes.STRING(),
+          allowNull: true,
+        };
+
+        this.logUpdatingTable(Swap.tableName);
+        this.logUpdatingTable(ReverseSwap.tableName);
+        this.logUpdatingTable(ChainSwapData.tableName);
+
+        await this.sequelize.transaction(async (transaction) => {
+          await queryInterface.addColumn(
+            Swap.tableName,
+            'vhtlcId',
+            vhtlcIdCol,
+            {
+              transaction,
+            },
+          );
+          await queryInterface.addColumn(
+            ReverseSwap.tableName,
+            'vhtlcId',
+            vhtlcIdCol,
+            {
+              transaction,
+            },
+          );
+          await queryInterface.addColumn(
+            ChainSwapData.tableName,
+            'vhtlcId',
+            vhtlcIdCol,
+            {
+              transaction,
+            },
           );
         });
 

@@ -2,7 +2,8 @@ import { Transaction } from '@scure/btc-signer';
 import { Op } from 'sequelize';
 import Logger from '../../../lib/Logger';
 import { getHexBuffer, getHexString } from '../../../lib/Utils';
-import ArkClient, { ArkBlockEventKind } from '../../../lib/chain/ArkClient';
+import { ArkBlockEventKind } from '../../../lib/chain/ArkClient';
+import type ArkClient from '../../../lib/chain/ArkClient';
 import {
   CurrencyType,
   SwapType,
@@ -34,14 +35,10 @@ describe('ArkNursery', () => {
 
   const claimTxPreimageHash =
     '12882524ddbee7d099e2bf6dc2f32d320dfc0a01939bf2fd2cef181f27f5e26c';
-  const arkNodePubkey = Buffer.alloc(33, 1);
-  const userPubkey = Buffer.alloc(33, 2);
-
   describe('checkClaims', () => {
     test('should check reverse swap claims', async () => {
       const arkClient = {
         symbol: 'ARK',
-        pubkey: arkNodePubkey,
         getVhtlcSpendingTx: jest.fn().mockResolvedValue(claimTx),
         subscription: {
           unsubscribeAddress: jest.fn(),
@@ -52,7 +49,7 @@ describe('ArkNursery', () => {
         id: 'rev',
         lockupAddress: 'ark_address',
         preimageHash: claimTxPreimageHash,
-        claimPublicKey: getHexString(userPubkey),
+        vhtlcId: 'reverse-vhtlc-id',
       };
       ReverseSwapRepository.getReverseSwap = jest.fn().mockResolvedValue(swap);
       ChainSwapRepository.getChainSwapByData = jest
@@ -97,11 +94,7 @@ describe('ArkNursery', () => {
       );
       expect(arkClient.getVhtlcSpendingTx).toHaveBeenCalledTimes(1);
       expect(arkClient.getVhtlcSpendingTx).toHaveBeenCalledWith(
-        ArkClient.createVhtlcId(
-          getHexBuffer(claimTxPreimageHash),
-          arkNodePubkey,
-          userPubkey,
-        ),
+        'reverse-vhtlc-id',
       );
       expect(nursery.emit).toHaveBeenCalledWith('reverseSwap.claimed', {
         reverseSwap: swap,
@@ -115,7 +108,6 @@ describe('ArkNursery', () => {
     test('should check chain swap claims', async () => {
       const arkClient = {
         symbol: 'ARK',
-        pubkey: arkNodePubkey,
         getVhtlcSpendingTx: jest.fn().mockResolvedValue(claimTx),
         subscription: {
           unsubscribeAddress: jest.fn(),
@@ -127,7 +119,7 @@ describe('ArkNursery', () => {
         preimageHash: claimTxPreimageHash,
         sendingData: {
           lockupAddress: 'ark_sending_address',
-          theirPublicKey: getHexString(userPubkey),
+          vhtlcId: 'chain-vhtlc-id',
         },
       };
       ReverseSwapRepository.getReverseSwap = jest.fn().mockResolvedValue(null);
@@ -163,11 +155,7 @@ describe('ArkNursery', () => {
       );
       expect(arkClient.getVhtlcSpendingTx).toHaveBeenCalledTimes(1);
       expect(arkClient.getVhtlcSpendingTx).toHaveBeenCalledWith(
-        ArkClient.createVhtlcId(
-          getHexBuffer(claimTxPreimageHash),
-          arkNodePubkey,
-          userPubkey,
-        ),
+        'chain-vhtlc-id',
       );
       expect(nursery.emit).toHaveBeenCalledWith('chainSwap.claimed', {
         swap,
@@ -186,7 +174,6 @@ describe('ArkNursery', () => {
 
       const arkClient = {
         symbol: 'ARK',
-        pubkey: arkNodePubkey,
         getVhtlcSpendingTx: jest.fn().mockResolvedValue(claimTx),
         subscription: {
           unsubscribeAddress: jest.fn(),
@@ -197,7 +184,7 @@ describe('ArkNursery', () => {
         id: 'rev',
         lockupAddress: 'ark_address',
         preimageHash: 'aa'.repeat(32),
-        claimPublicKey: getHexString(userPubkey),
+        vhtlcId: 'missing-preimage-vhtlc-id',
       };
       ReverseSwapRepository.getReverseSwap = jest.fn().mockResolvedValue(swap);
       ChainSwapRepository.getChainSwapByData = jest
@@ -515,7 +502,6 @@ describe('ArkNursery', () => {
     test('collects spent claims for batched unsubscribe without unsubscribing immediately', async () => {
       const mockArkNode = {
         symbol: 'ARK',
-        pubkey: arkNodePubkey,
         getVhtlcSpendingTx: jest.fn().mockResolvedValue(claimTx),
         subscription: {
           unsubscribeAddress: jest.fn(),
@@ -526,14 +512,14 @@ describe('ArkNursery', () => {
         id: 'rev',
         lockupAddress: 'ark_reverse_address',
         preimageHash: claimTxPreimageHash,
-        claimPublicKey: getHexString(userPubkey),
+        vhtlcId: 'reverse-vhtlc-id',
       };
       const chainSwap = {
         id: 'chain',
         preimageHash: claimTxPreimageHash,
         sendingData: {
           lockupAddress: 'ark_chain_address',
-          theirPublicKey: getHexString(userPubkey),
+          vhtlcId: 'chain-vhtlc-id',
         },
       };
 
@@ -1435,7 +1421,6 @@ describe('ArkNursery', () => {
 
       const arkClient = {
         symbol: 'ARK',
-        pubkey: arkNodePubkey,
         getVhtlcSpendingTx: jest.fn().mockResolvedValue(claimTx),
         subscription: {
           unsubscribeAddress: jest.fn(),

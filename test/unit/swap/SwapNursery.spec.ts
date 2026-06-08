@@ -1280,7 +1280,6 @@ describe('SwapNursery', () => {
   describe('claimVtxo', () => {
     const mockArkClient = {
       claimVHtlc: jest.fn().mockResolvedValue('ark-claim-tx'),
-      pubkey: Buffer.from('03'.repeat(33), 'hex'),
       symbol: 'ARK',
     } as any;
 
@@ -1295,6 +1294,7 @@ describe('SwapNursery', () => {
         id: 'submarine-ark-swap',
         type: SwapType.Submarine,
         theirRefundPublicKey: '02'.repeat(33),
+        vhtlcId: 'submarine-vhtlc-id',
         lockupTransactionId: 'submarine-lockup-tx',
         lockupTransactionVout: 4,
       } as any;
@@ -1307,8 +1307,7 @@ describe('SwapNursery', () => {
 
       expect(mockArkClient.claimVHtlc).toHaveBeenCalledWith(
         Buffer.from('preimage'),
-        Buffer.from('02'.repeat(33), 'hex'),
-        mockArkClient.pubkey,
+        'submarine-vhtlc-id',
         {
           txId: 'submarine-lockup-tx',
           vout: 4,
@@ -1324,6 +1323,7 @@ describe('SwapNursery', () => {
         type: SwapType.Chain,
         theirRefundPublicKey: '02'.repeat(33),
         receivingData: {
+          vhtlcId: 'chain-vhtlc-id',
           transactionId: 'chain-lockup-tx',
           transactionVout: 7,
         },
@@ -1337,8 +1337,7 @@ describe('SwapNursery', () => {
 
       expect(mockArkClient.claimVHtlc).toHaveBeenCalledWith(
         Buffer.from('preimage'),
-        Buffer.from('02'.repeat(33), 'hex'),
-        mockArkClient.pubkey,
+        'chain-vhtlc-id',
         {
           txId: 'chain-lockup-tx',
           vout: 7,

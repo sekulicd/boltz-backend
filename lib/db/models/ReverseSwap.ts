@@ -23,6 +23,7 @@ type ReverseSwapType = {
 
   keyIndex?: number;
   claimPublicKey?: string;
+  vhtlcId?: string;
   redeemScript?: string;
 
   claimAddress?: string;
@@ -65,6 +66,7 @@ class ReverseSwap extends Model implements ReverseSwapType {
 
   declare keyIndex?: number;
   declare claimPublicKey?: string;
+  declare vhtlcId?: string;
   declare redeemScript?: string;
 
   declare claimAddress?: string;
@@ -124,6 +126,7 @@ class ReverseSwap extends Model implements ReverseSwapType {
         lockupAddress: { type: new DataTypes.STRING(255), allowNull: false },
         keyIndex: { type: new DataTypes.INTEGER(), allowNull: true },
         claimPublicKey: { type: new DataTypes.STRING(), allowNull: true },
+        vhtlcId: { type: new DataTypes.STRING(), allowNull: true },
         redeemScript: { type: new DataTypes.TEXT(), allowNull: true },
         claimAddress: { type: new DataTypes.STRING(255), allowNull: true },
         fee: { type: new DataTypes.BIGINT(), allowNull: false },
@@ -203,6 +206,10 @@ class ReverseSwap extends Model implements ReverseSwapType {
           {
             unique: false,
             fields: ['transactionId'],
+          },
+          {
+            unique: false,
+            fields: ['vhtlcId'],
           },
         ],
       },

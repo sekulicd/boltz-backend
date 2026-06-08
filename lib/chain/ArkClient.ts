@@ -15,7 +15,6 @@ import type Logger from '../Logger';
 import {
   formatError,
   fromProtoInt,
-  getHexBuffer,
   getHexString,
   stringify,
   toProtoInt,
@@ -107,7 +106,6 @@ class ArkClient extends BaseClient<
 
   private static readonly opCsvMultiple = 512;
 
-  public pubkey!: Buffer;
   public subscription!: ArkSubscription;
 
   private chainClient?: IChainClient;
@@ -262,11 +260,8 @@ class ArkClient extends BaseClient<
     );
 
     try {
-      const info = await this.getInfo();
-      this.logger.debug(
-        `Connected to ${this.serviceName()} ${this.symbol} with pubkey: ${info.pubkey}`,
-      );
-      this.pubkey = getHexBuffer(info.pubkey);
+      await this.getInfo();
+      this.logger.debug(`Connected to ${this.serviceName()} ${this.symbol}`);
 
       this.setClientStatus(ClientStatus.Connected);
     } catch (error) {
@@ -314,8 +309,7 @@ class ArkClient extends BaseClient<
     this.setClientStatus(ClientStatus.Disconnected);
 
     try {
-      const info = await this.getInfo();
-      this.pubkey = getHexBuffer(info.pubkey);
+      await this.getInfo();
 
       this.logger.info(
         `Reestablished connection to ${this.serviceName()} ${this.symbol}`,
@@ -558,16 +552,10 @@ class ArkClient extends BaseClient<
 
   public claimVHtlc = async (
     preimage: Buffer,
-    senderPubkey: Buffer,
-    receiverPubkey: Buffer,
+    vhtlcId: string,
     outpoint: Outpoint,
     label: string,
   ): Promise<string> => {
-    const vhtlcId = ArkClient.createVhtlcId(
-      sha256(preimage),
-      senderPubkey,
-      receiverPubkey,
-    );
     this.logger.debug(
       `Claiming vHTLC ${vhtlcId} outpoint: ${outpoint.txId}:${outpoint.vout}`,
     );
@@ -589,21 +577,11 @@ class ArkClient extends BaseClient<
     return res.redeemTxid;
   };
 
-  /**
-   * @param preimageHash - sha256 hash of the preimage
-   */
   public refundVHtlc = async (
-    preimageHash: Buffer,
-    senderPubkey: Buffer,
-    receiverPubkey: Buffer,
+    vhtlcId: string,
     outpoint: Outpoint,
     label: string,
   ) => {
-    const vhtlcId = ArkClient.createVhtlcId(
-      preimageHash,
-      senderPubkey,
-      receiverPubkey,
-    );
     this.logger.debug(
       `Refunding vHTLC ${vhtlcId} outpoint: ${outpoint.txId}:${outpoint.vout}`,
     );

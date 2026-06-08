@@ -27,15 +27,11 @@ describe('ArkClient', () => {
     await expect(arkClient.connect(bitcoinClient)).resolves.toBe(true);
   });
 
-  test('should set pubkey after connecting', async () => {
+  test('should get info after connecting', async () => {
     await arkClient.connect(bitcoinClient);
 
-    expect(arkClient.pubkey).toBeDefined();
-    expect(Buffer.isBuffer(arkClient.pubkey)).toBe(true);
-    expect(arkClient.pubkey.length).toBeGreaterThan(0);
-
     const info = await arkClient.getInfo();
-    expect(getHexBuffer(info.pubkey)).toEqual(arkClient.pubkey);
+    expect(info.signerPubkey).toBeDefined();
   });
 
   test('should get block height', async () => {
@@ -146,12 +142,10 @@ describe('ArkClient', () => {
     });
 
     const created = await createdPromise;
-    const info = await arkClient.getInfo();
     const label = 'claim';
     const claimTxId = await arkClient.claimVHtlc(
       preimage,
-      refundPublicKey,
-      getHexBuffer(info.pubkey),
+      vHtlc.id,
       {
         txId: created.txId,
         vout: created.vout,
@@ -179,7 +173,7 @@ describe('ArkClient', () => {
     const refundPublicKey = randomPublicKey();
     const claimPublicKey = randomPublicKey();
 
-    const { vHtlc, preimage } = await createVHtlc(
+    const { vHtlc } = await createVHtlc(
       arkClient,
       undefined,
       claimPublicKey,
@@ -218,9 +212,7 @@ describe('ArkClient', () => {
     const created = await createdPromise;
     const label = 'refund';
     const refundTxId = await arkClient.refundVHtlc(
-      Buffer.from(sha256(preimage)),
-      refundPublicKey,
-      claimPublicKey,
+      vHtlc.id,
       {
         txId: created.txId,
         vout: created.vout,
@@ -238,7 +230,7 @@ describe('ArkClient', () => {
     );
   });
 
-  test('should create vHtlc ids', async () => {
+  test('should create vHTLCs with ids', async () => {
     const preimage = randomBytes(32);
     const preimageHash = Buffer.from(sha256(preimage));
     const receiverPubkey = randomPublicKey();
@@ -249,13 +241,9 @@ describe('ArkClient', () => {
       receiverPubkey,
     );
 
-    const expectedId = ArkClient.createVhtlcId(
-      preimageHash,
-      getHexBuffer((await arkClient.getInfo()).pubkey),
-      receiverPubkey,
-    );
-
-    expect(vHtlc.id).toEqual(expectedId);
+    expect(vHtlc.id).toBeDefined();
+    expect(vHtlc.claimPubkey).toBeDefined();
+    expect(vHtlc.refundPubkey).toBeDefined();
   });
 
   describe('decodeAddress', () => {

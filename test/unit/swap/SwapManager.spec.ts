@@ -13,7 +13,7 @@ import { setup } from '../../../lib/Core';
 import InstrumentedLock from '../../../lib/InstrumentedLock';
 import Logger from '../../../lib/Logger';
 import { getHexBuffer, getHexString, getUnixTime } from '../../../lib/Utils';
-import ArkClient from '../../../lib/chain/ArkClient';
+import type ArkClient from '../../../lib/chain/ArkClient';
 import ChainClient from '../../../lib/chain/ChainClient';
 import DefaultMap from '../../../lib/consts/DefaultMap';
 import {
@@ -647,7 +647,6 @@ describe('SwapManager', () => {
     };
     const arkNode = {
       symbol: 'ARK',
-      pubkey: Buffer.alloc(32, 3),
       subscription: arkSubscription,
     } as any as ArkClient;
     const arkCurrency = {
@@ -668,6 +667,7 @@ describe('SwapManager', () => {
         preimageHash:
           '4d57a64c3b4f19cd4a8c79e3038dba7024bbf77ee4f768f0c1b42fbb590c835c',
         refundPublicKey,
+        vhtlcId: 'submarine-vhtlc-id',
       },
     ]);
 
@@ -682,6 +682,7 @@ describe('SwapManager', () => {
         preimageHash:
           '6b0d0275c597a18cfcc23261a62e095e2ba12ac5c866823d2926912806a5b10a',
         claimPublicKey,
+        vhtlcId: 'reverse-vhtlc-id',
       },
     ];
 
@@ -698,6 +699,7 @@ describe('SwapManager', () => {
           symbol: 'ARK',
           lockupAddress: 'ark_chain_receive_address',
           theirPublicKey,
+          vhtlcId: 'chain-receive-vhtlc-id',
         },
         sendingData: {
           symbol: 'BTC',
@@ -718,6 +720,7 @@ describe('SwapManager', () => {
           symbol: 'ARK',
           lockupAddress: 'ark_chain_send_address',
           theirPublicKey,
+          vhtlcId: 'chain-send-vhtlc-id',
         },
       },
     ];
@@ -728,43 +731,19 @@ describe('SwapManager', () => {
     expect(arkSubscription.subscribeAddresses).toHaveBeenCalledWith([
       {
         address: 'ark_submarine_address',
-        vHtlcId: ArkClient.createVhtlcId(
-          getHexBuffer(
-            '4d57a64c3b4f19cd4a8c79e3038dba7024bbf77ee4f768f0c1b42fbb590c835c',
-          ),
-          getHexBuffer(refundPublicKey),
-          arkNode.pubkey,
-        ),
+        vHtlcId: 'submarine-vhtlc-id',
       },
       {
         address: 'ark_reverse_address',
-        vHtlcId: ArkClient.createVhtlcId(
-          getHexBuffer(
-            '6b0d0275c597a18cfcc23261a62e095e2ba12ac5c866823d2926912806a5b10a',
-          ),
-          arkNode.pubkey,
-          getHexBuffer(claimPublicKey),
-        ),
+        vHtlcId: 'reverse-vhtlc-id',
       },
       {
         address: 'ark_chain_receive_address',
-        vHtlcId: ArkClient.createVhtlcId(
-          getHexBuffer(
-            '1558d179d9e3de706997e3b6bb33f704a5b8086b27538fd04ef5e313467333b8',
-          ),
-          getHexBuffer(theirPublicKey),
-          arkNode.pubkey,
-        ),
+        vHtlcId: 'chain-receive-vhtlc-id',
       },
       {
         address: 'ark_chain_send_address',
-        vHtlcId: ArkClient.createVhtlcId(
-          getHexBuffer(
-            '12882524ddbee7d099e2bf6dc2f32d320dfc0a01939bf2fd2cef181f27f5e26c',
-          ),
-          arkNode.pubkey,
-          getHexBuffer(theirPublicKey),
-        ),
+        vHtlcId: 'chain-send-vhtlc-id',
       },
     ]);
   });

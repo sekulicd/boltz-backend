@@ -23,7 +23,6 @@ import {
   formatError,
   generateSwapId,
   getChainCurrency,
-  getHexBuffer,
   getHexString,
   getLightningCurrency,
   getPairId,
@@ -540,7 +539,7 @@ class SwapManager {
         args.refundPublicKey!,
       );
 
-      result.claimPublicKey = getHexString(receivingCurrency.arkNode!.pubkey);
+      result.claimPublicKey = vHtlc.vHtlc.claimPubkey;
       result.address = vHtlc.vHtlc.address;
       result.timeoutBlockHeights = vHtlc.timeouts;
 
@@ -557,6 +556,7 @@ class SwapManager {
         createdRefundSignature: false,
         timeoutBlockHeight: vHtlc.timeouts.refund,
         refundPublicKey: getHexString(args.refundPublicKey!),
+        vhtlcId: vHtlc.vHtlc.id,
         redeemScript: JSON.stringify(vHtlc.vHtlc.swapTree!),
       });
 
@@ -1104,7 +1104,7 @@ class SwapManager {
         undefined,
       );
 
-      result.refundPublicKey = getHexString(sendingCurrency.arkNode!.pubkey);
+      result.refundPublicKey = vHtlc.vHtlc.refundPubkey;
       result.lockupAddress = vHtlc.vHtlc.address;
 
       result.timeoutBlockHeights = vHtlc.timeouts;
@@ -1126,6 +1126,7 @@ class SwapManager {
         timeoutBlockHeight: vHtlc.timeouts.refund,
         preimageHash: getHexString(args.preimageHash),
         claimPublicKey: getHexString(args.claimPublicKey!),
+        vhtlcId: vHtlc.vHtlc.id,
         minerFeeInvoicePreimage: minerFeeInvoicePreimage,
         minerFeeOnchainAmount: args.prepayMinerFeeOnchainAmount,
         redeemScript: JSON.stringify(vHtlc.vHtlc.swapTree!),
@@ -1315,9 +1316,12 @@ class SwapManager {
         ]);
 
         timeouts = vHtlc.timeouts;
-        serverKeys = getHexString(currency.arkNode!.pubkey);
+        serverKeys = isSending
+          ? vHtlc.vHtlc.refundPubkey
+          : vHtlc.vHtlc.claimPubkey;
 
         res.theirPublicKey = getHexString(theirPublicKey!);
+        res.vhtlcId = vHtlc.vHtlc.id;
         res.lockupAddress = vHtlc.vHtlc.address;
         res.timeoutBlockHeight = vHtlc.timeouts.refund;
         res.swapTree = JSON.stringify(vHtlc.vHtlc.swapTree);
@@ -1445,6 +1449,26 @@ class SwapManager {
     });
   };
 
+  private queueStoredArkSubscription = (
+    startupSubscriptions: ArkStartupSubscriptions,
+    arkNode: ArkClient,
+    address: string,
+    vHtlcId: string | undefined,
+    swapType: SwapType,
+    swapId: string,
+  ) => {
+    if (vHtlcId === undefined || vHtlcId === '') {
+      this.logger.warn(
+        `Skipping ${ArkClient.symbol} vHTLC subscription for ${swapTypeToPrettyString(
+          swapType,
+        )} Swap ${swapId}: missing vHTLC id`,
+      );
+      return;
+    }
+
+    this.queueArkSubscription(startupSubscriptions, arkNode, address, vHtlcId);
+  };
+
   private subscribeStartupArkAddresses = async (
     startupSubscriptions: ArkStartupSubscriptions,
   ) => {
@@ -1525,15 +1549,13 @@ class SwapManager {
         );
 
         if (arkNode !== undefined) {
-          this.queueArkSubscription(
+          this.queueStoredArkSubscription(
             startupSubscriptions,
             arkNode,
             swap.lockupAddress,
-            ArkClient.createVhtlcId(
-              getHexBuffer(swap.preimageHash),
-              arkNode.pubkey,
-              getHexBuffer((swap as ReverseSwap).claimPublicKey!),
-            ),
+            (swap as ReverseSwap).vhtlcId,
+            swap.type,
+            swap.id,
           );
         }
       } else if (!isReverse) {
@@ -1544,15 +1566,13 @@ class SwapManager {
         );
 
         if (arkNode !== undefined) {
-          this.queueArkSubscription(
+          this.queueStoredArkSubscription(
             startupSubscriptions,
             arkNode,
             swap.lockupAddress,
-            ArkClient.createVhtlcId(
-              getHexBuffer(swap.preimageHash),
-              getHexBuffer((swap as Swap).refundPublicKey!),
-              arkNode.pubkey,
-            ),
+            (swap as Swap).vhtlcId,
+            swap.type,
+            swap.id,
           );
         }
       }
@@ -1574,15 +1594,13 @@ class SwapManager {
           );
 
           if (arkNode !== undefined) {
-            this.queueArkSubscription(
+            this.queueStoredArkSubscription(
               startupSubscriptions,
               arkNode,
               swap.receivingData.lockupAddress,
-              ArkClient.createVhtlcId(
-                getHexBuffer(swap.preimageHash),
-                getHexBuffer(swap.receivingData.theirPublicKey!),
-                arkNode.pubkey,
-              ),
+              swap.receivingData.vhtlcId,
+              swap.type,
+              swap.id,
             );
           }
           break;
@@ -1597,15 +1615,13 @@ class SwapManager {
           );
 
           if (arkNode !== undefined) {
-            this.queueArkSubscription(
+            this.queueStoredArkSubscription(
               startupSubscriptions,
               arkNode,
               swap.sendingData.lockupAddress,
-              ArkClient.createVhtlcId(
-                getHexBuffer(swap.preimageHash),
-                arkNode.pubkey,
-                getHexBuffer(swap.sendingData.theirPublicKey!),
-              ),
+              swap.sendingData.vhtlcId,
+              swap.type,
+              swap.id,
             );
           }
           break;

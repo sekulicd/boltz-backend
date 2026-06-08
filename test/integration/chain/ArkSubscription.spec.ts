@@ -28,8 +28,8 @@ describe('ArkSubscription', () => {
   });
 
   test('should subscribe to addresses', async () => {
-    const vHtlcOne = await createVHtlc(arkClient, undefined, arkClient.pubkey);
-    const vHtlcTwo = await createVHtlc(arkClient, undefined, arkClient.pubkey);
+    const vHtlcOne = await createVHtlc(arkClient);
+    const vHtlcTwo = await createVHtlc(arkClient);
 
     const addresses = [vHtlcOne, vHtlcTwo].map((vHtlc) => ({
       address: vHtlc.vHtlc.address,
@@ -66,7 +66,7 @@ describe('ArkSubscription', () => {
   });
 
   test('should unsubscribe from address', async () => {
-    const vHtlc = await createVHtlc(arkClient, undefined, arkClient.pubkey);
+    const vHtlc = await createVHtlc(arkClient);
 
     await arkClient.subscription.subscribeAddresses([
       {
@@ -105,7 +105,7 @@ describe('ArkSubscription', () => {
 
   describe('streamVhtlcs', () => {
     test('should forward vHTLC created events', async () => {
-      const vHtlc = await createVHtlc(arkClient, undefined, arkClient.pubkey);
+      const vHtlc = await createVHtlc(arkClient);
 
       await arkClient.subscription.subscribeAddresses([
         {
@@ -137,7 +137,7 @@ describe('ArkSubscription', () => {
     });
 
     test('should forward vHTLC spent events', async () => {
-      const vHtlc = await createVHtlc(arkClient, undefined, arkClient.pubkey);
+      const vHtlc = await createVHtlc(arkClient);
 
       await arkClient.subscription.subscribeAddresses([
         {
@@ -169,8 +169,7 @@ describe('ArkSubscription', () => {
       const created = await createdPromise;
       await arkClient.claimVHtlc(
         vHtlc.preimage,
-        arkClient.pubkey,
-        arkClient.pubkey,
+        vHtlc.vHtlc.id,
         {
           txId: created.txId,
           vout: created.vout,
@@ -184,7 +183,7 @@ describe('ArkSubscription', () => {
 
   describe('rescan', () => {
     test('should emit vHTLC created events', async () => {
-      const vHtlc = await createVHtlc(arkClient, undefined, arkClient.pubkey);
+      const vHtlc = await createVHtlc(arkClient);
 
       const emitPromise = new Promise<CreatedVHtlc>((resolve) => {
         arkClient.subscription.on('vhtlc.created', (event) => {
@@ -218,7 +217,7 @@ describe('ArkSubscription', () => {
     });
 
     test('should emit vHTLC spent events', async () => {
-      const vHtlc = await createVHtlc(arkClient, undefined, arkClient.pubkey);
+      const vHtlc = await createVHtlc(arkClient);
 
       const amount = 10_000;
       const balanceBefore = (await arkClient.getBalance()).confirmedBalance;
@@ -245,8 +244,7 @@ describe('ArkSubscription', () => {
       const created = await createdPromise;
       await arkClient.claimVHtlc(
         vHtlc.preimage,
-        arkClient.pubkey,
-        arkClient.pubkey,
+        vHtlc.vHtlc.id,
         {
           txId: created.txId,
           vout: created.vout,

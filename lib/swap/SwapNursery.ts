@@ -1855,11 +1855,19 @@ class SwapNursery extends TypedEventEmitter<SwapNurseryEvents> {
       swap.type === SwapType.Submarine
         ? (swap as Swap).lockupTransactionVout
         : (swap as ChainSwapInfo).receivingData.transactionVout;
+    const vhtlcId =
+      swap.type === SwapType.Submarine
+        ? (swap as Swap).vhtlcId
+        : (swap as ChainSwapInfo).receivingData.vhtlcId;
+    if (vhtlcId === undefined || vhtlcId === '') {
+      throw new Error(
+        `missing vHTLC id for ${swapTypeToPrettyString(swap.type)} Swap ${swap.id}`,
+      );
+    }
 
     const claimTransaction = await arkClient.claimVHtlc(
       preimage,
-      getHexBuffer(swap.theirRefundPublicKey!),
-      arkClient.pubkey,
+      vhtlcId,
       { txId: txId!, vout: vout! },
       TransactionLabelRepository.claimLabel(swap),
     );
@@ -2254,15 +2262,18 @@ class SwapNursery extends TypedEventEmitter<SwapNurseryEvents> {
       swap.type === SwapType.ReverseSubmarine
         ? (swap as ReverseSwap).transactionVout
         : (swap as ChainSwapInfo).sendingData.transactionVout;
+    const vhtlcId =
+      swap.type === SwapType.ReverseSubmarine
+        ? (swap as ReverseSwap).vhtlcId
+        : (swap as ChainSwapInfo).sendingData.vhtlcId;
+    if (vhtlcId === undefined || vhtlcId === '') {
+      throw new Error(
+        `missing vHTLC id for ${swapTypeToPrettyString(swap.type)} Swap ${swap.id}`,
+      );
+    }
 
     const txId = await arkClient.refundVHtlc(
-      getHexBuffer(swap.preimageHash),
-      arkClient.pubkey,
-      getHexBuffer(
-        swap.type === SwapType.ReverseSubmarine
-          ? (swap as ReverseSwap).claimPublicKey!
-          : (swap as ChainSwapInfo).sendingData.theirPublicKey!,
-      ),
+      vhtlcId,
       { txId: outpointTxId!, vout: outpointVout! },
       TransactionLabelRepository.refundLabel(swap),
     );

@@ -19,6 +19,7 @@ type SwapType = {
 
   keyIndex?: number;
   refundPublicKey?: string;
+  vhtlcId?: string;
   redeemScript?: string;
 
   fee?: number;
@@ -57,6 +58,7 @@ class Swap extends Model implements SwapType {
 
   declare keyIndex?: number;
   declare refundPublicKey?: string;
+  declare vhtlcId?: string;
   declare redeemScript?: string;
 
   declare fee?: number;
@@ -112,6 +114,7 @@ class Swap extends Model implements SwapType {
         },
         keyIndex: { type: new DataTypes.INTEGER(), allowNull: true },
         refundPublicKey: { type: new DataTypes.STRING(), allowNull: true },
+        vhtlcId: { type: new DataTypes.STRING(), allowNull: true },
         redeemScript: { type: new DataTypes.TEXT(), allowNull: true },
         fee: { type: new DataTypes.BIGINT(), allowNull: true },
         referral: { type: new DataTypes.STRING(255), allowNull: true },
@@ -199,6 +202,10 @@ class Swap extends Model implements SwapType {
           {
             unique: false,
             fields: ['refundPublicKey'],
+          },
+          {
+            unique: false,
+            fields: ['vhtlcId'],
           },
         ],
       },

@@ -12,6 +12,7 @@ type ChainSwapDataType = {
 
   timeoutBlockHeight: number;
 
+  vhtlcId?: string;
   theirPublicKey?: string;
   swapTree?: string;
 
@@ -34,6 +35,7 @@ class ChainSwapData extends Model implements ChainSwapDataType {
 
   declare timeoutBlockHeight: number;
 
+  declare vhtlcId?: string;
   declare theirPublicKey?: string;
   declare swapTree?: string;
 
@@ -65,6 +67,7 @@ class ChainSwapData extends Model implements ChainSwapDataType {
         keyIndex: { type: new DataTypes.INTEGER(), allowNull: true },
         lockupAddress: { type: new DataTypes.STRING(255), allowNull: false },
         timeoutBlockHeight: { type: new DataTypes.INTEGER(), allowNull: false },
+        vhtlcId: { type: new DataTypes.STRING(), allowNull: true },
         theirPublicKey: { type: new DataTypes.STRING(), allowNull: true },
         swapTree: { type: new DataTypes.TEXT(), allowNull: true },
         claimAddress: { type: new DataTypes.STRING(255), allowNull: true },
@@ -93,6 +96,10 @@ class ChainSwapData extends Model implements ChainSwapDataType {
           {
             unique: false,
             fields: ['theirPublicKey'],
+          },
+          {
+            unique: false,
+            fields: ['vhtlcId'],
           },
         ],
       },

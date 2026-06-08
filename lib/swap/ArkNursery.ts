@@ -3,7 +3,7 @@ import { createHash } from 'crypto';
 import { Op } from 'sequelize';
 import InstrumentedLock from '../InstrumentedLock';
 import type Logger from '../Logger';
-import { getHexBuffer, getHexString } from '../Utils';
+import { getHexString } from '../Utils';
 import ArkClient, {
   ArkBlockEventKind,
   type CreatedVHtlc,
@@ -359,15 +359,19 @@ class ArkNursery extends TypedEventEmitter<{
 
     const handleClaim = async (
       swap: ReverseSwap | ChainSwapInfo,
-      receiverPubkeyHex: string,
+      vhtlcId: string | undefined,
       lockupAddress: string,
       emit: (preimage: Buffer) => void,
     ) => {
-      const vhtlcId = ArkClient.createVhtlcId(
-        getHexBuffer(swap.preimageHash),
-        arkNode.pubkey,
-        getHexBuffer(receiverPubkeyHex),
-      );
+      if (vhtlcId === undefined || vhtlcId === '') {
+        this.logger.warn(
+          `Cannot check ${ArkClient.symbol} vHTLC claim for ${swapTypeToPrettyString(
+            swap.type,
+          )} Swap ${swap.id}: missing vHTLC id`,
+        );
+        return;
+      }
+
       const preimage = await this.fetchClaimPreimage(
         arkNode,
         vhtlcId,
@@ -390,7 +394,7 @@ class ArkNursery extends TypedEventEmitter<{
     if (reverseSwap !== null && reverseSwap !== undefined) {
       await handleClaim(
         reverseSwap,
-        reverseSwap.claimPublicKey!,
+        reverseSwap.vhtlcId,
         reverseSwap.lockupAddress,
         (preimage) =>
           this.emit('reverseSwap.claimed', { reverseSwap, preimage }),
@@ -400,7 +404,7 @@ class ArkNursery extends TypedEventEmitter<{
     if (chainSwap !== null && chainSwap !== undefined) {
       await handleClaim(
         chainSwap,
-        chainSwap.sendingData.theirPublicKey!,
+        chainSwap.sendingData.vhtlcId,
         chainSwap.sendingData.lockupAddress,
         (preimage) =>
           this.emit('chainSwap.claimed', { swap: chainSwap, preimage }),
